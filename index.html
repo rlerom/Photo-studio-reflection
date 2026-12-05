@@ -143,7 +143,7 @@
                 </button>
             </div>
             
-            <div class="portfolio__scroll-container" aria-label="Лента работ портфолио">
+            <div class="portfolio__scroll-container" role="region" aria-label="Лента работ портфолио">
                 <div class="portfolio-list">
                     <figure class="portfolio-card">
                         <img
@@ -244,28 +244,25 @@
 
         <section id="reviews" class="reviews">
             <div class="container">
-                <h2 class="section-title section-title--light">Отзывы клиентов</h2>
-                <article class="review-card">
-                    <h3 class="review-card__title">Кравченко Ю.О</h3>
-                    <p class="review-card__text">
-                        «Все супер, быстро качественно что и нужно нам всем. Делал фото 3х4, дешево, быстро, удобно все соответствует описанию. Спасибо !».
-                    </p>
-                </article>
+                <h2 class="section-title section-title--light" id="reviews-title">Отзывы клиентов</h2>
+                <div class="reviews__list" data-reviews-list aria-busy="false"></div>
+                <p class="reviews__status" data-reviews-status role="status"></p>
 
-                <article class="review-card">
-                    <h3 class="review-card__title">Айгуль Айгуль</h3>
-                    <p class="review-card__text">
-                        Очень довольна осталась выполненной услугой! В трех местах отказали в помощи (составить коллаж фото), а девушки Фотостудии "Отражение" сразу взялись за работу. Отдельно Огромная БЛАГОДАРНОСТЬ за оперативность! Обращаюсь в данный салон не первый раз, каждый раз остаюсь благодарна и в хорошем настроении!!!
-                    </p>
-                </article>
-
-                <article class="review-card">
-                    <h3 class="review-card__title">Нюрка Кузнецова</h3>
-                    <p class="review-card__text">
-                        Шикарная фотостудия,сегодня 14.05.2026 делала фото на паспорт,получилось идеально👌 девушка очень вежливая и работает быстро. Просто недавно сделала в другом месте и это был просто ужас.Есть с чем сравнить. По цене в отражении получилось даже дешевле😁 Однозначно рекомендую👍
-                    </p>
-                </article>
+                <button
+                    type="button"
+                    class="button reviews__retry"
+                    data-reviews-retry
+                    hidden
+                >
+                    Попробовать ещё раз
+                </button>
             </div>
+            <template id="review-card-template">
+                <article class="review-card">
+                    <h3 class="review-card__title"></h3>
+                    <p class="review-card__text"></p>
+                </article>
+            </template>
         </section>
 
         <section id="contacts" class="contacts">
@@ -276,8 +273,8 @@
                 о съёмке, стоимости или подготовке к фотосессии.
                 </p>
 
-                <form id="contact-us-form" class="contact-us-form" action="#" method="post">
-                <div class="contact-us-form__input-field">
+                <form id="contact-us-form" class="contact-us-form" action="#" method="post" novalidate>
+                <div class="contact-us-form__input-field" data-field>
                     <label for="name">Ваше имя</label>
                     <input
                     type="text"
@@ -285,10 +282,14 @@
                     name="name"
                     autocomplete="name"
                     required
+                    minlength="2"
+                    aria-describedby="name-error"
+                    data-required-message="Введите имя"
                     >
+                    <p class="contact-us-form__error" id="name-error" data-error></p>
                 </div>
 
-                <div class="contact-us-form__input-field">
+                <div class="contact-us-form__input-field" data-field>
                     <label for="phone">Номер телефона</label>
                     <input
                     type="tel"
@@ -296,30 +297,85 @@
                     name="phone"
                     autocomplete="tel"
                     required
+                    pattern="\+?[\d\s\-\(\)]{10,18}"
+                    aria-describedby="phone-error"
+                    data-required-message="Введите номер телефона"
+                    data-pattern-message="Формат: +7 900 123-45-67"
                     >
+                    <p class="contact-us-form__error" id="phone-error" data-error></p>
                 </div>
 
-                <div class="contact-us-form__input-field">
+                <div class="contact-us-form__input-field" data-field>
                     <label for="email">Электронная почта</label>
                     <input
                     type="email"
                     id="email"
                     name="email"
                     autocomplete="email"
+                    required
+                    aria-describedby="email-error"
+                    data-required-message="Введите email"
                     >
+                    <p class="contact-us-form__error" id="email-error" data-error></p>
                 </div>
 
-                <div class="contact-us-form__input-field">
+                <fieldset class="contact-us-form__fieldset" data-field>
+                    <legend>Тип съёмки</legend>
+                    <label class="contact-us-form__radio">
+                        <input type="radio" name="shootType" value="documents" required aria-describedby="shootType-error">
+                        Фото на документы
+                    </label>
+                    <label class="contact-us-form__radio">
+                        <input type="radio" name="shootType" value="portrait">
+                        Портретная съёмка
+                    </label>
+                    <label class="contact-us-form__radio">
+                        <input type="radio" name="shootType" value="family">
+                        Семейная фотосессия
+                    </label>
+                    <label class="contact-us-form__radio">
+                        <input type="radio" name="shootType" value="restoration">
+                        Реставрация фотографий
+                    </label>
+                    <p class="contact-us-form__error" id="shootType-error" data-error></p>
+                </fieldset>
+
+                <div class="contact-us-form__input-field" data-field>
+                    <label for="shootDate">Желаемая дата съёмки</label>
+                    <input
+                        type="date"
+                        id="shootDate"
+                        name="shootDate"
+                        required
+                        aria-describedby="shootDate-error"
+                        data-required-message="Выберите дату"
+                    >
+                    <p class="contact-us-form__error" id="shootDate-error" data-error></p>
+                </div>
+
+                <div class="contact-us-form__input-field" data-field>
                     <label for="question">Ваш вопрос</label>
                     <textarea
                     id="question"
                     name="question"
                     rows="5"
+                    maxlength="1000"
+                    aria-describedby="question-error"
                     ></textarea>
+                    <p class="contact-us-form__error" id="question-error" data-error></p>
                 </div>
 
                 <button class="button button--full" type="submit">Отправить контакты</button>
+                <button class="button button--full" type="reset">Очистить</button>
+                <p class="contact-us-form__status" data-form-status role="status"></p>
                 </form>
+
+                <section class="contact-preview" data-contact-preview hidden>
+                    <h3 class="contact-preview__title">Заявка прошла проверку</h3>
+                    <p class="contact-preview__note">Ниже - данные, которые форма отправит на сервер.</p>
+                    <pre class="contact-preview__json" data-contact-json></pre>
+                </section>
+
             </div>
         </section>
     </main>

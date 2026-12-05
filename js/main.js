@@ -20,9 +20,7 @@ function initBackToTop() {
 
     const logo = document.querySelector('.logo');
     if (logo) {
-      logo.focus({
-        preventScroll: true
-    });
+      logo.focus({ preventScroll: true });
     }
   }
 
@@ -73,6 +71,13 @@ function initPortfolioAutoplay() {
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  if (prefersReducedMotion) {
+    const scrollContainer = document.querySelector('.portfolio__scroll-container');
+    if (scrollContainer) {
+      scrollContainer.setAttribute('tabindex', '0');
+    }
+  }
+
   if (!prefersReducedMotion) {
     const originalCards = Array.from(list.children);
     originalCards.forEach((card) => {
@@ -91,6 +96,268 @@ function initPortfolioAutoplay() {
   });
 }
 
+const REVIEWS_URL = 'data/reviews.json';
+
+const fetchReviews = async () => {
+  const response = await fetch(REVIEWS_URL);
+
+  if (!response.ok) {
+    throw new Error(`Сервер ответил ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+};
+
+function initReviews() {
+  const list = document.querySelector('[data-reviews-list]');
+  const status = document.querySelector('[data-reviews-status]');
+  const retry = document.querySelector('[data-reviews-retry]');
+  const template = document.querySelector('#review-card-template');
+
+  if (!list || !status || !retry || !template) {
+    return;
+  }
+
+  const createReviewCard = (review) => {
+    const card = template.content.firstElementChild.cloneNode(true);
+
+    card.querySelector('.review-card__title').textContent = review.name;
+    card.querySelector('.review-card__text').textContent = review.description;
+
+    return card;
+  };
+
+  const loadReviews = async () => {
+    list.setAttribute('aria-busy', 'true');
+    status.textContent = 'Загружаем отзывы…';
+    retry.hidden = true;
+
+    try {
+      const reviews = await fetchReviews();
+
+      list.replaceChildren(...reviews.map(createReviewCard));
+
+      status.textContent = reviews.length === 0 ? 'Отзывов пока нет' : '';
+    } catch (error) {
+      console.error('Не удалось загрузить отзывы:', error);
+      status.textContent =
+        'Не удалось загрузить отзывы. Проверьте соединение и попробуйте ещё раз.';
+      retry.hidden = false;
+    } finally {
+      list.removeAttribute('aria-busy');
+    }
+  };
+
+  retry.addEventListener('click', async () => {
+    await loadReviews();
+
+    if (retry.hidden) {
+      const title = document.querySelector('#reviews-title');
+      if (title) {
+        title.setAttribute('tabindex', '-1');
+        title.focus();
+      }
+    }
+  });
+
+  loadReviews();
+}
+
+const pluralize = (count, [one, few, many]) => {
+    const lastTwo = count % 100;
+    const last = count % 10;
+
+    if (lastTwo >= 11 && lastTwo <= 14) {
+        return many;
+    }
+    if (last === 1) {
+        return one;
+    }
+    return last >= 2 && last <= 4 ? few : many;
+};
+
+const SYMBOL_FORMS = ['символ', 'символа', 'символов'];
+
+const getErrorMessage = (field) => {
+    const { validity } = field;
+    if (validity.valid) return '';
+
+    if (validity.valueMissing) {
+        if (field.type === 'radio' || field.tagName === 'SELECT') {
+            return 'Выберите один из вариантов';
+        }
+        return field.dataset.requiredMessage || 'Заполните это поле';
+    }
+
+    if (validity.typeMismatch && field.type === 'email') {
+        return 'Введите email в формате name@example.com';
+    }
+
+    if (validity.tooShort) {
+        return `Минимум ${field.minLength} ${pluralize(field.minLength, SYMBOL_FORMS)}, сейчас ${field.value.length}`;
+    }
+
+    if (validity.tooLong) {
+        return `Максимум ${field.maxLength} ${pluralize(field.maxLength, SYMBOL_FORMS)}`;
+    }
+
+    if (validity.patternMismatch) {
+        return field.dataset.patternMessage || 'Значение не подходит по формату';
+    }
+
+    if (validity.badInput) {
+        return 'Введите число';
+    }
+
+    if (validity.rangeUnderflow) {
+        return `Не меньше ${field.min}`;
+    }
+
+    if (validity.rangeOverflow) {
+        return `Не больше ${field.max}`;
+    }
+
+    if (validity.stepMismatch) {
+        return `Значение должно быть кратно ${field.step}`;
+    }
+
+    return field.validationMessage;
+};
+
+const validateField = (field) => {
+    const message = getErrorMessage(field);
+    const error = field.closest('[data-field]')?.querySelector('[data-error]');
+
+    if (error) {
+        error.textContent = message;
+    }
+
+    const targets = field.type === 'radio' ? field.form.elements[field.name] : [field];
+
+    targets.forEach((target) => {
+        if (message) {
+            target.setAttribute('aria-invalid', 'true');
+        } else {
+            target.removeAttribute('aria-invalid');
+        }
+    });
+
+    return message === '';
+};
+
+const validateForm = (form) => {
+    let firstInvalid = null;
+    const checkedGroups = new Set();
+
+    Array.from(form.elements).forEach((field) => {
+        if (!field.willValidate) return;
+
+        if (field.type === 'radio') {
+            if (checkedGroups.has(field.name)) return;
+            checkedGroups.add(field.name);
+        }
+
+        if (!validateField(field) && !firstInvalid) {
+            firstInvalid = field;
+        }
+    });
+
+    return firstInvalid;
+};
+
+const clearFormMessages = (form) => {
+    form.querySelectorAll('[data-error]').forEach((error) => {
+        error.textContent = '';
+    });
+
+    form.querySelectorAll('[aria-invalid]').forEach((field) => {
+        field.removeAttribute('aria-invalid');
+    });
+
+    const status = form.querySelector('[data-form-status]');
+    if (status) {
+        status.textContent = '';
+    }
+};
+
+const enableLiveValidation = (form) => {
+    const revalidate = (event) => {
+        const field = event.target;
+        if (field.willValidate && field.getAttribute('aria-invalid') === 'true') {
+            validateField(field);
+        }
+    };
+
+    form.addEventListener('input', revalidate);
+    form.addEventListener('change', revalidate);
+};
+
+
+const contactForm = document.querySelector('#contact-us-form');
+const contactPreview = document.querySelector('[data-contact-preview]');
+const contactJson = document.querySelector('[data-contact-json]');
+
+if (contactForm && contactPreview && contactJson) {
+    const shootDate = contactForm.elements.shootDate;
+    const status = contactForm.querySelector('[data-form-status]');
+
+    const checkCustomRules = () => {
+        shootDate.setCustomValidity('');
+        if (!shootDate.value) return;    // пустая дата - разберётся required
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const picked = new Date(shootDate.value);
+        picked.setHours(0, 0, 0, 0);
+
+        if (picked < today) {
+            shootDate.setCustomValidity('Дата не может быть в прошлом');
+        }
+    };
+
+    const collectContact = () => {
+        const formData = new FormData(contactForm);
+
+        return {
+            name: String(formData.get('name') || '').trim(),
+            phone: String(formData.get('phone') || '').trim(),
+            email: String(formData.get('email') || '').trim(),
+            shootType: String(formData.get('shootType') || ''),
+            shootDate: formData.get('shootDate') ? String(formData.get('shootDate')) : null,
+            question: String(formData.get('question') || '').trim() || null,
+        };
+    };
+
+    contactForm.addEventListener('input', checkCustomRules);
+    contactForm.addEventListener('change', checkCustomRules);
+    enableLiveValidation(contactForm);
+
+    contactForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        checkCustomRules();
+
+        const firstInvalid = validateForm(contactForm);
+
+        if (firstInvalid) {
+            status.textContent = '';
+            contactPreview.hidden = true;
+            firstInvalid.focus();
+            return;
+        }
+
+        contactJson.textContent = JSON.stringify(collectContact(), null, 2);
+        contactPreview.hidden = false;
+        status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+    });
+
+    contactForm.addEventListener('reset', () => {
+        clearFormMessages(contactForm);
+        contactPreview.hidden = true;
+        contactJson.textContent = '';
+    });
+}
+
 initBackToTop();
 initFloatingHeader();
 initPortfolioAutoplay();
+initReviews();
