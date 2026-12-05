@@ -448,6 +448,10 @@ h1, h2, h3 {
   margin: 0 auto var(--spacing-md, 16px);
 }
 
+.reviews__retry[hidden] {
+  display: none;
+}
+
 .reviews .container {
   max-width: 800px;
   min-width: 0;
