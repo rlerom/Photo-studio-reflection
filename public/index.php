@@ -1,9 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-store');
+$method = $_SERVER['REQUEST_METHOD'];
+$error = '';
+$user = null;
+$csrf = '';
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+?>
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Фотостудия «Отражение» — фото на документы</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/main.js" defer></script>
 </head>
@@ -20,7 +37,22 @@
                 <a class="site-nav__link" href="#contacts">Контакты</a>
             </nav>
         </div>
+
+        <?php if ($user !== null): ?>
+            <span id="account-name"><?= escape($user['name']) ?></span>
+            <form method="post">
+                <input type="hidden" name="action" value="logout">
+                <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
+                <button type="submit">Выйти</button>
+            </form>
+        <?php endif; ?>
+        
     </header>
+
+    <?php if ($error !== ''): ?>
+            <p class="error" role="alert"><?= escape($error) ?></p>
+        <?php endif; ?>
+
     <main>
         <section class="hero">
             <div class="hero__background">
@@ -265,7 +297,11 @@
             </template>
         </section>
 
-        <section id="contacts" class="contacts">
+        <?php if ($user !== null): ?>
+            <section id="member-block">
+                <h2>Блок для участников</h2>
+                <p>Здесь может быть блок вашего проекта. PHP добавляет его в страницу после входа.</p>
+                <section id="contacts" class="contacts">
             <div class="container">
                 <h2 class="section-title">Остались вопросы?</h2>
                 <p class="subtitle">
@@ -378,6 +414,24 @@
 
             </div>
         </section>
+            </section>
+        <?php else: ?>
+            <section>
+                <h2>Вход</h2>
+                <form method="post">
+                    <input type="hidden" name="action" value="login">
+                    <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
+                    <label for="login">Логин
+                        <input id="login" name="login" autocomplete="username" maxlength="32" required>
+                    </label>
+                    <label for="password">Пароль
+                        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required>
+                    </label>
+                    <button type="submit">Войти</button>
+                </form>
+            </section>
+        <?php endif; ?>
+
     </main>
     <footer class="site-footer">
         <div class="container">
