@@ -96,7 +96,7 @@ function initPortfolioAutoplay() {
   });
 }
 
-const REVIEWS_URL = 'data/reviews.json';
+const REVIEWS_URL = 'api/reviews.php';
 
 const fetchReviews = async () => {
   const response = await fetch(REVIEWS_URL);
