@@ -33,7 +33,12 @@ function validate_application(array $data): array
     if ($phone === '') {
         $errors['phone'] = 'Введите номер телефона';
     } elseif (!preg_match('/^\+?[\d\s()\-]{10,18}$/u', $phone)) {
-        $errors['phone'] = 'Формат: +7 900 123-45-67';
+            $errors['phone'] = 'Формат: +7 900 123-45-67';
+    } else {
+        $digitCount = preg_match_all('/\d/u', $phone);
+        if ($digitCount < 10) {
+            $errors['phone'] = 'В номере должно быть минимум 10 цифр';
+        }
     }
 
     $email = string_field($data, 'email');

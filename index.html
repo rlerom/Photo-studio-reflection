@@ -319,10 +319,11 @@
                     <p class="contact-us-form__error" id="email-error" data-error></p>
                 </div>
 
-                <fieldset class="contact-us-form__fieldset" data-field>
+                <fieldset class="contact-us-form__fieldset" data-field
+                    aria-describedby="shootType-error">
                     <legend>Тип съёмки</legend>
                     <label class="contact-us-form__radio">
-                        <input type="radio" name="shootType" value="documents" required aria-describedby="shootType-error">
+                        <input type="radio" name="shootType" value="documents" required>
                         Фото на документы
                     </label>
                     <label class="contact-us-form__radio">

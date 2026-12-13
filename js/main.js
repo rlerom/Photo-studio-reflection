@@ -242,6 +242,14 @@ const validateField = (field) => {
         }
     });
 
+    if (field.type === 'radio') {
+        const group = field.closest('fieldset[data-field]');
+        if (group) {
+            if (message) group.setAttribute('aria-invalid', 'true');
+            else group.removeAttribute('aria-invalid');
+        }
+    }
+
     return message === '';
 };
 
@@ -299,6 +307,8 @@ const contactJson = document.querySelector('[data-contact-json]');
 
 if (contactForm && contactPreview && contactJson) {
     const shootDate = contactForm.elements.shootDate;
+    const nameInput = contactForm.elements.name;
+    const phoneInput = contactForm.elements.phone;
     const status = contactForm.querySelector('[data-form-status]');
     const submitButton = contactForm.querySelector('button[type="submit"]');
 
@@ -306,15 +316,29 @@ if (contactForm && contactPreview && contactJson) {
 
     const checkCustomRules = () => {
         shootDate.setCustomValidity('');
-        if (!shootDate.value) return;    // пустая дата - разберётся required
+        if (!shootDate.value) return;
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const picked = new Date(shootDate.value);
-        picked.setHours(0, 0, 0, 0);
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${y}-${m}-${d}`;
 
-        if (picked < today) {
+        if (shootDate.value < todayStr) {
             shootDate.setCustomValidity('Дата не может быть в прошлом');
+        }
+
+        nameInput.setCustomValidity('');
+        if (nameInput.value !== '' && nameInput.value.trim().length < 2) {
+            nameInput.setCustomValidity('Введите имя (минимум 2 символа без пробелов)');
+        }
+
+        phoneInput.setCustomValidity('');
+        if (phoneInput.value !== '') {
+            const digitCount = (phoneInput.value.match(/\d/g) || []).length;
+            if (digitCount < 10) {
+                phoneInput.setCustomValidity('В номере телефона должно быть минимум 10 цифр');
+            }
         }
     };
 
