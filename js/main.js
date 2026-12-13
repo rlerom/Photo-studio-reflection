@@ -300,6 +300,9 @@ const contactJson = document.querySelector('[data-contact-json]');
 if (contactForm && contactPreview && contactJson) {
     const shootDate = contactForm.elements.shootDate;
     const status = contactForm.querySelector('[data-form-status]');
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+
+    let isSubmitting = false; // защита от двойной отправки
 
     const checkCustomRules = () => {
         shootDate.setCustomValidity('');
@@ -328,26 +331,89 @@ if (contactForm && contactPreview && contactJson) {
         };
     };
 
+    // Показать ошибки, которые вернул сервер (422)
+    const showServerErrors = (errors) => {
+        Object.entries(errors).forEach(([name, message]) => {
+            const field = contactForm.elements[name];
+            if (!field) {
+                return;
+            }
+
+            const isRadioGroup =
+                typeof RadioNodeList !== 'undefined' && field instanceof RadioNodeList;
+            const first = isRadioGroup ? field[0] : field;
+
+            const errorEl = first.closest('[data-field]')?.querySelector('[data-error]');
+            if (errorEl) {
+                errorEl.textContent = message;
+            }
+
+            const targets = isRadioGroup ? Array.from(field) : [field];
+            targets.forEach((target) => target.setAttribute('aria-invalid', 'true'));
+        });
+
+        const firstInvalid = contactForm.querySelector('[aria-invalid="true"]');
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+    };
+
     contactForm.addEventListener('input', checkCustomRules);
     contactForm.addEventListener('change', checkCustomRules);
     enableLiveValidation(contactForm);
 
-    contactForm.addEventListener('submit', (event) => {
+    contactForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+
+        if (isSubmitting) {
+            return; // второе нажатие во время отправки игнорируем
+        }
+
+        clearFormMessages(contactForm);
         checkCustomRules();
 
         const firstInvalid = validateForm(contactForm);
 
         if (firstInvalid) {
-            status.textContent = '';
             contactPreview.hidden = true;
             firstInvalid.focus();
             return;
         }
 
-        contactJson.textContent = JSON.stringify(collectContact(), null, 2);
-        contactPreview.hidden = false;
-        status.textContent = 'Заявка прошла проверку. Ниже — данные, которые форма отправит на сервер.';
+        isSubmitting = true;
+        submitButton.disabled = true;
+        status.textContent = 'Отправляем заявку…';
+        contactPreview.hidden = true;
+
+        try {
+            const response = await fetch('api/applications.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(collectContact()),
+            });
+
+            const payload = await response.json().catch(() => null);
+
+            if (response.status === 201) {
+                contactForm.reset();
+                status.textContent = 'Заявка отправлена. Мы свяжемся с вами.';
+                contactJson.textContent = JSON.stringify(payload, null, 2);
+                contactPreview.hidden = false;
+            } else if (response.status === 422 && payload && payload.errors) {
+                showServerErrors(payload.errors);
+                status.textContent = 'Проверьте выделенные поля.';
+            } else {
+                status.textContent =
+                    'Не удалось отправить заявку. Данные остались в форме - попробуйте ещё раз.';
+            }
+        } catch (error) {
+            console.error('Не удалось отправить заявку:', error);
+            status.textContent =
+                'Сеть недоступна. Данные остались в форме - попробуйте ещё раз.';
+        } finally {
+            isSubmitting = false;
+            submitButton.disabled = false;
+        }
     });
 
     contactForm.addEventListener('reset', () => {
