@@ -17,11 +17,12 @@ try {
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
     if (stripos($contentType, 'application/json') !== false) {
-        $data = json_decode($raw === false || $raw === '' ? '{}' : $raw, true);
+        $decoded = json_decode($raw === false || $raw === '' ? '{}' : $raw, false);
 
-        if (!is_array($data)) {
-            json_response(['error' => 'Тело запроса — не JSON-объект'], 400);
+        if (!is_object($decoded)) {
+            json_response(['error' => 'Тело запроса должно быть JSON-объектом'], 400);
         }
+        $data = (array) $decoded;
     } else {
         $data = $_POST;
     }
@@ -42,7 +43,10 @@ try {
     }
 
     if ($errors !== []) {
-        json_response(['errors' => $errors], 422);
+        json_response([
+            'error' => 'Проверьте поля формы',
+            'errors' => $errors,
+        ], 422);
     }
 
     $insert = $pdo->prepare(

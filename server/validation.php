@@ -55,20 +55,29 @@ function validate_application(array $data): array
         $errors['shootType'] = 'Выберите один из вариантов';
     }
 
+    $timezoneName = string_field($data, 'timezone');
+    $tz = new DateTimeZone('UTC');
+    if ($timezoneName !== '') {
+        try {
+            $tz = new DateTimeZone($timezoneName);
+        } catch (Throwable $e) {
+            // неизвестное имя пояса, оставляем UTC
+        }
+    }
+
     $shootDate = string_field($data, 'shootDate');
     if ($shootDate === '') {
         $errors['shootDate'] = 'Выберите дату';
     } else {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $shootDate);
-        $today = new DateTimeImmutable('today');
-
-        if ($date === false || $date->format('Y-m-d') !== $shootDate) {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $shootDate);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $shootDate) {
             $errors['shootDate'] = 'Некорректная дата';
-        } elseif ($date < $today->modify('-1 day')) {
-            $errors['shootDate'] = 'Дата не может быть в прошлом';
-        } elseif ($date > $today->modify('+90 days')) {
-            // правило только для сервера: клиент про горизонт не знает
-            $errors['shootDate'] = 'Запись открыта не более чем на 90 дней вперёд';
+        } else {
+            $todayInClientTz = (new DateTimeImmutable('today', $tz))->format('Y-m-d');
+
+            if ($shootDate < $todayInClientTz) {
+                $errors['shootDate'] = 'Дата не может быть в прошлом';
+            }
         }
     }
 

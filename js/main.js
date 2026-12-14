@@ -315,19 +315,6 @@ if (contactForm && contactPreview && contactJson) {
     let isSubmitting = false; // защита от двойной отправки
 
     const checkCustomRules = () => {
-        shootDate.setCustomValidity('');
-        if (!shootDate.value) return;
-
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        const todayStr = `${y}-${m}-${d}`;
-
-        if (shootDate.value < todayStr) {
-            shootDate.setCustomValidity('Дата не может быть в прошлом');
-        }
-
         nameInput.setCustomValidity('');
         if (nameInput.value !== '' && nameInput.value.trim().length < 2) {
             nameInput.setCustomValidity('Введите имя (минимум 2 символа без пробелов)');
@@ -338,6 +325,18 @@ if (contactForm && contactPreview && contactJson) {
             const digitCount = (phoneInput.value.match(/\d/g) || []).length;
             if (digitCount < 10) {
                 phoneInput.setCustomValidity('В номере телефона должно быть минимум 10 цифр');
+            }
+        }
+        shootDate.setCustomValidity('');
+        if (shootDate.value) {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const todayStr = `${y}-${m}-${d}`;
+
+            if (shootDate.value < todayStr) {
+                shootDate.setCustomValidity('Дата не может быть в прошлом');
             }
         }
     };
@@ -352,6 +351,7 @@ if (contactForm && contactPreview && contactJson) {
             shootType: String(formData.get('shootType') || ''),
             shootDate: formData.get('shootDate') ? String(formData.get('shootDate')) : null,
             question: String(formData.get('question') || '').trim() || null,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         };
     };
 

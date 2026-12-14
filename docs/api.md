@@ -27,4 +27,5 @@
   "shootType": "documents",
   "shootDate": "2026-12-29",
   "question": "Сколько по времени?",
+  "timezone": "Europe/Moscow"
 }
