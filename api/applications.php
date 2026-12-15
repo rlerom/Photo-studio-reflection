@@ -17,7 +17,10 @@ try {
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
     if (stripos($contentType, 'application/json') !== false) {
-        $decoded = json_decode($raw === false || $raw === '' ? '{}' : $raw, false);
+        if ($raw === false || trim((string) $raw) === '') {
+            json_response(['error' => 'Пустое тело запроса'], 400);
+        }
+        $decoded = json_decode($raw, false);
 
         if (!is_object($decoded)) {
             json_response(['error' => 'Тело запроса должно быть JSON-объектом'], 400);
