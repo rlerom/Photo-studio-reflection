@@ -92,16 +92,20 @@ function escape(string $value): string
                 <a class="site-nav__link" href="#reviews">Отзывы</a>
                 <a class="site-nav__link" href="#contacts">Контакты</a>
             </nav>
-        </div>
 
         <?php if ($user !== null): ?>
+            <div class="account">
             <span id="account-name"><?= escape((string) ($user['name'] ?? '')) ?></span>
             <form method="post">
                 <input type="hidden" name="action" value="logout">
                 <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
                 <button type="submit">Выйти</button>
             </form>
+        </div>
+        <?php else: ?>
+            <a class="account__login-btn" href="#login-section">Войти</a>
         <?php endif; ?>
+        </div>
         
     </header>
 
