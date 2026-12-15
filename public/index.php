@@ -4,10 +4,66 @@ declare(strict_types=1);
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
-$method = $_SERVER['REQUEST_METHOD'];
-$error = '';
-$user = null;
-$csrf = '';
+
+$authPath = dirname(__DIR__) . '/auth.php';
+if (!is_file($authPath)) {
+    throw new RuntimeException('auth.php not found at ' . $authPath);
+}
+require $authPath;
+
+startLoginSession();
+
+$method  = $_SERVER['REQUEST_METHOD'];
+$error   = '';
+$success = '';
+$user    = $_SESSION['user'] ?? null;
+$csrf    = $_SESSION['csrf'] ?? '';
+
+if ($method === 'POST') {
+    $action = (string) ($_POST['action'] ?? '');
+    $token  = $_POST['csrf'] ?? '';
+
+    if ($action === '') {
+        if ($user === null) {
+            $error = 'Необходимо авторизоваться.';
+        } elseif (!checkFormToken($token)) {
+            $error = 'Недействительный токен. Обновите страницу.';
+        } else {
+            $success = 'Ваш вопрос успешно отправлен!';
+        }
+    }
+    elseif ($action === 'login') {
+        if (!checkFormToken($token)) {
+            $error = 'Недействительный токен. Обновите страницу.';
+        } else {
+            $login    = trim((string) ($_POST['login'] ?? ''));
+            $password = (string) ($_POST['password'] ?? '');
+
+            if ($login === '' || $password === '') {
+                $error = 'Введите логин и пароль.';
+            } elseif (loginUser($login, $password)) {
+                // PRG: чтобы при обновлении страницы не было повторного POST
+                header('Location: ' . $_SERVER['REQUEST_URI'], true, 303);
+                exit;
+            } else {
+                $error = 'Неверный логин или пароль.';
+            }
+        }
+    }
+    elseif ($action === 'logout') {
+        if (!checkFormToken($token)) {
+            $error = 'Недействительный токен. Обновите страницу.';
+        } else {
+            logoutUser();
+            header('Location: ' . $_SERVER['REQUEST_URI'], true, 303);
+            exit;
+        }
+    }
+    else {
+        $error = 'Неизвестное действие.';
+    }
+}
+
 
 function escape(string $value): string
 {
@@ -39,7 +95,7 @@ function escape(string $value): string
         </div>
 
         <?php if ($user !== null): ?>
-            <span id="account-name"><?= escape($user['name']) ?></span>
+            <span id="account-name"><?= escape((string) ($user['name'] ?? '')) ?></span>
             <form method="post">
                 <input type="hidden" name="action" value="logout">
                 <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
@@ -298,9 +354,6 @@ function escape(string $value): string
         </section>
 
         <?php if ($user !== null): ?>
-            <section id="member-block">
-                <h2>Блок для участников</h2>
-                <p>Здесь может быть блок вашего проекта. PHP добавляет его в страницу после входа.</p>
                 <section id="contacts" class="contacts">
             <div class="container">
                 <h2 class="section-title">Остались вопросы?</h2>
@@ -310,6 +363,7 @@ function escape(string $value): string
                 </p>
 
                 <form id="contact-us-form" class="contact-us-form" action="#" method="post" novalidate>
+                <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
                 <div class="contact-us-form__input-field" data-field>
                     <label for="name">Ваше имя</label>
                     <input
@@ -414,11 +468,14 @@ function escape(string $value): string
 
             </div>
         </section>
-            </section>
         <?php else: ?>
-            <section>
-                <h2>Вход</h2>
-                <form method="post">
+            <section id="login-section" class="contacts">
+                <div class="container">
+                <h2 class="section-title">Вход в личный кабинет</h2>
+                <p class="subtitle">
+                    Чтобы задать вопрос, войдите в аккаунт.
+                </p>
+                <form method="post" class="contact-us-form">
                     <input type="hidden" name="action" value="login">
                     <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
                     <label for="login">Логин
@@ -427,8 +484,9 @@ function escape(string $value): string
                     <label for="password">Пароль
                         <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" required>
                     </label>
-                    <button type="submit">Войти</button>
+                    <button type="submit" class="button button--full">Войти</button>
                 </form>
+                </div>
             </section>
         <?php endif; ?>
 
