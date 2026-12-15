@@ -4,7 +4,14 @@
 ## Планируемый стек
 HTML, CSS, JavaScript, PHP, MySQL.
 ## Запуск
-инструкция будет дополняться по мере разработки
+Проверено в GitHub Codespaces
+1. Настройки БД: скопировать config/config.example.php в config/config.php и вписать хост/логин/пароль из среды. Файл config/config.php в Git не попадает.
+2. Импортировать SQL в phpMyAdmin (Codespaces - порт 8081) строго по порядку:
+  1. database/schema.sql (создаёт базу и таблицы),
+  2. database/seed.sql (4 типа съёмки, 4 автора отзывов, 4 отзыва).
+3. Запустить PHP из корня проекта: php -S 0.0.0.0:8080 (или открыть проект через Apache в OpenServer/MAMP).
+4. Страница: порт 8080. Проверка API: /api/reviews.php должен вернуть JSON.
+5. В Codespaces: вкладка PORTS - удаление старых пробросов, добавление 8080 (сайт) и 8081 (phpMyAdmin).
 ## Макет
 https://www.figma.com/design/ZPSgVDHoR8p8HY3RsDNVZr/Untitled?node-id=0-1&t=qQgGSK074iVZ3txw-1
 ## Автор: 

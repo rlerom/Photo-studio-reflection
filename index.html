@@ -319,10 +319,11 @@
                     <p class="contact-us-form__error" id="email-error" data-error></p>
                 </div>
 
-                <fieldset class="contact-us-form__fieldset" data-field>
+                <fieldset class="contact-us-form__fieldset" data-field
+                    aria-describedby="shootType-error">
                     <legend>Тип съёмки</legend>
                     <label class="contact-us-form__radio">
-                        <input type="radio" name="shootType" value="documents" required aria-describedby="shootType-error">
+                        <input type="radio" name="shootType" value="documents" required>
                         Фото на документы
                     </label>
                     <label class="contact-us-form__radio">
@@ -371,8 +372,8 @@
                 </form>
 
                 <section class="contact-preview" data-contact-preview hidden>
-                    <h3 class="contact-preview__title">Заявка прошла проверку</h3>
-                    <p class="contact-preview__note">Ниже - данные, которые форма отправит на сервер.</p>
+                    <h3 class="contact-preview__title">Заявка сохранена</h3>
+                    <p class="contact-preview__note">Ниже запись, которую вернул сервер.</p>
                     <pre class="contact-preview__json" data-contact-json></pre>
                 </section>
 
