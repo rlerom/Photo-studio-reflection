@@ -109,10 +109,6 @@ function escape(string $value): string
         
     </header>
 
-    <?php if ($error !== ''): ?>
-            <p class="error" role="alert"><?= escape($error) ?></p>
-        <?php endif; ?>
-
     <main>
         <section class="hero">
             <div class="hero__background">
@@ -366,6 +362,14 @@ function escape(string $value): string
                 о съёмке, стоимости или подготовке к фотосессии.
                 </p>
 
+                <?php if ($error !== ''): ?>
+                    <p class="error" role="alert"><?= escape($error) ?></p>
+                <?php endif; ?>
+    
+                <?php if ($success !== ''): ?>
+                    <p class="success" role="status"><?= escape($success) ?></p>
+                <?php endif; ?>
+
                 <form id="contact-us-form" class="contact-us-form" action="#" method="post" novalidate>
                 <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
                 <div class="contact-us-form__input-field" data-field>
@@ -479,6 +483,9 @@ function escape(string $value): string
                 <p class="subtitle">
                     Чтобы задать вопрос, войдите в аккаунт.
                 </p>
+                <?php if ($error !== ''): ?>
+                    <p class="error" role="alert"><?= escape($error) ?></p>
+                <?php endif; ?>
                 <form method="post" class="contact-us-form">
                     <input type="hidden" name="action" value="login">
                     <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
