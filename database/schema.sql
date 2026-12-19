@@ -16,6 +16,7 @@ CREATE TABLE shoot_types (
 
 CREATE TABLE applications (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NULL,
   name VARCHAR(100) NOT NULL,
   phone VARCHAR(20) NOT NULL,
   email VARCHAR(255) NOT NULL,
@@ -24,7 +25,11 @@ CREATE TABLE applications (
   question TEXT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  KEY idx_applications_user (user_id),
   KEY idx_applications_shoot_type (shoot_type_id),
+  CONSTRAINT fk_applications_user
+    FOREIGN KEY (user_id) REFERENCES users (id)
+    ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT fk_applications_shoot_type
     FOREIGN KEY (shoot_type_id) REFERENCES shoot_types (id)
     ON UPDATE CASCADE ON DELETE RESTRICT
@@ -46,4 +51,14 @@ CREATE TABLE reviews (
   CONSTRAINT fk_reviews_reviewer
     FOREIGN KEY (reviewer_id) REFERENCES reviewers (id)
     ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE users (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    login VARCHAR(32) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_users_login (login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
