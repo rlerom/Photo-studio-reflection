@@ -19,6 +19,12 @@
                 <a class="site-nav__link" href="#reviews">Отзывы</a>
                 <a class="site-nav__link" href="#contacts">Контакты</a>
             </nav>
+
+            <div class="account" data-account hidden>
+                <span class="account__name" data-account-name></span>
+                <button type="button" class="account__logout" data-logout>Выйти</button>
+            </div>
+            <a class="account__login-link" href="#auth" data-login-link>Войти</a>
         </div>
     </header>
     <main>
@@ -264,6 +270,68 @@
                 </article>
             </template>
         </section>
+
+        <section id="auth" class="contacts" data-auth-section hidden>
+            <div class="container">
+                <h2 class="section-title" data-auth-title>Вход</h2>
+                <p class="subtitle" data-auth-subtitle>Войдите или создайте аккаунт, чтобы отправлять заявки.</p>
+
+                <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+                    <button type="button" class="auth-tab" role="tab"
+                            data-auth-tab="login" aria-selected="true">
+                        Вход
+                    </button>
+                    <button type="button" class="auth-tab" role="tab"
+                            data-auth-tab="register" aria-selected="false">
+                        Регистрация
+                    </button>
+                </div>
+
+                <form class="contact-us-form" data-auth-form novalidate>
+                    <input type="hidden" name="csrf" data-auth-csrf value="">
+
+                    <div class="contact-us-form__input-field" data-field>
+                        <label for="auth-login">Логин</label>
+                        <input type="text" id="auth-login" name="login"
+                               autocomplete="username" required minlength="3" maxlength="32"
+                               aria-describedby="auth-login-error">
+                        <p class="contact-us-form__error" id="auth-login-error" data-error></p>
+                    </div>
+
+                    <div class="contact-us-form__input-field" data-field data-auth-name-field hidden>
+                        <label for="auth-name">Имя</label>
+                        <input type="text" id="auth-name" name="name"
+                               autocomplete="name" minlength="2" maxlength="80"
+                               aria-describedby="auth-name-error">
+                        <p class="contact-us-form__error" id="auth-name-error" data-error></p>
+                    </div>
+
+                    <div class="contact-us-form__input-field" data-field>
+                        <label for="auth-password">Пароль</label>
+                        <input type="password" id="auth-password" name="password"
+                               autocomplete="current-password" required
+                               aria-describedby="auth-password-error">
+                        <p class="contact-us-form__error" id="auth-password-error" data-error></p>
+                    </div>
+
+                    <div class="contact-us-form__input-field" data-field data-auth-password2-field hidden>
+                        <label for="auth-password2">Повторите пароль</label>
+                        <input type="password" id="auth-password2" name="password2"
+                               autocomplete="new-password"
+                               aria-describedby="auth-password2-error">
+                        <p class="contact-us-form__error" id="auth-password2-error" data-error></p>
+                    </div>
+
+                    <button type="submit" class="button button--full" data-auth-submit>Войти</button>
+                    <button type="button" class="button button--full" data-auth-switch>
+                        Зарегистрироваться
+                    </button>
+
+                    <p class="contact-us-form__status" data-auth-status role="status"></p>
+                </form>
+            </div>
+        </section>
+
 
         <section id="contacts" class="contacts">
             <div class="container">
