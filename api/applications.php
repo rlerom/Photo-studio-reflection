@@ -6,6 +6,7 @@ require __DIR__ . '/../server/errors.php';
 require __DIR__ . '/../server/http.php';
 require __DIR__ . '/../server/db.php';
 require __DIR__ . '/../server/validation.php';
+require __DIR__ . '/../server/auth.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
@@ -13,6 +14,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 try {
+    startAppSession();
+
+    $user = currentUser();
+    if ($user === null) {
+        json_response(['error' => 'Требуется вход'], 401);
+    }
+
     $raw = file_get_contents('php://input');
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
@@ -28,6 +36,10 @@ try {
         $data = (array) $decoded;
     } else {
         $data = $_POST;
+    }
+
+    if (!checkCsrf($data['csrf'] ?? null)) {
+        json_response(['error' => 'Недействительный CSRF-токен'], 403);
     }
 
     [$errors, $clean] = validate_application($data);
@@ -53,10 +65,11 @@ try {
     }
 
     $insert = $pdo->prepare(
-        'INSERT INTO applications (name, phone, email, shoot_type_id, shoot_date, question)
-         VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO applications (user_id, name, phone, email, shoot_type_id, shoot_date, question)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
     $insert->execute([
+        (int) $user['id'],
         $clean['name'],
         $clean['phone'],
         $clean['email'],
@@ -69,10 +82,11 @@ try {
 
     // Читаем созданную запись обратно с JOIN, чтобы вернуть код типа съёмки
     $select = $pdo->prepare(
-        'SELECT a.id, a.name, a.phone, a.email, a.shoot_date, a.question,
-                a.created_at, st.code AS shoot_type
+        'SELECT a.id, a.user_id, a.name, a.phone, a.email, a.shoot_date, a.question,
+                a.created_at, st.code AS shoot_type, u.login AS author_login
          FROM applications AS a
          INNER JOIN shoot_types AS st ON st.id = a.shoot_type_id
+         LEFT JOIN users AS u ON u.id = a.user_id
          WHERE a.id = ?'
     );
     $select->execute([$id]);
@@ -80,6 +94,8 @@ try {
 
     json_response([
         'id' => (int) $created['id'],
+        'userId' => $created['user_id'] === null ? null : (int) $created['user_id'],
+        'authorLogin' => $created['author_login'],
         'name' => $created['name'],
         'phone' => $created['phone'],
         'email' => $created['email'],
