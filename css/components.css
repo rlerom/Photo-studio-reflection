@@ -79,6 +79,89 @@ h1, h2, h3 {
   outline-offset: 2px;
 }
 
+.account {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md, 16px);
+    color: var(--color-text-light, #ffffff);
+    flex-shrink: 0;
+}
+
+.account__name {
+    font-weight: bold;
+}
+
+.account__logout,
+.account__login-link {
+    color: var(--color-text-light, #ffffff);
+    background-color: transparent;
+    border: 1px solid var(--color-text-light, #ffffff);
+    border-radius: var(--radius-sm, 4px);
+    padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
+    text-decoration: none;
+    cursor: pointer;
+    font: inherit;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.account__logout:hover,
+.account__login-link:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.account__logout:focus-visible,
+.account__login-link:focus-visible {
+    outline: 2px solid var(--color-interactive-focus, #00B2FF);
+    outline-offset: 2px;
+}
+
+/* Атрибут hidden из браузера (display:none) - важно, если .account получит display:flex.
+   Явно дублируем, чтобы JS-переключение через .hidden работало предсказуемо. */
+.account[hidden] {
+    display: none;
+}
+
+[data-login-link][hidden] {
+  display: none;
+}
+[data-auth-section][hidden] {
+  display: none;
+}
+
+
+.auth-tabs {
+    display: flex;
+    gap: var(--spacing-sm, 8px);
+    margin: 0 auto var(--spacing-md, 16px);
+    max-width: 600px;
+    border-bottom: 1px solid #cccccc;
+}
+
+.auth-tab {
+    padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font: inherit;
+    color: var(--color-text-muted, #666666);
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-tab[aria-selected="true"] {
+    color: var(--color-text-main, #434343);
+    border-bottom-color: var(--color-accent, #434343);
+    font-weight: bold;
+}
+
+.auth-tab:hover {
+    color: var(--color-text-main, #434343);
+}
+
+.auth-tab:focus-visible {
+    outline: 2px solid var(--color-interactive-focus, #00B2FF);
+    outline-offset: 2px;
+}
 
 .hero {
   padding: 0;

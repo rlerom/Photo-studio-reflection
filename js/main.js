@@ -352,6 +352,7 @@ if (contactForm && contactPreview && contactJson) {
             shootDate: formData.get('shootDate') ? String(formData.get('shootDate')) : null,
             question: String(formData.get('question') || '').trim() || null,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            csrf: authState.csrf,
         };
     };
 
@@ -426,6 +427,12 @@ if (contactForm && contactPreview && contactJson) {
             } else if (response.status === 422 && payload && payload.errors) {
                 showServerErrors(payload.errors);
                 status.textContent = 'Проверьте выделенные поля.';
+            } else if (response.status === 401) {
+                status.textContent = 'Сессия истекла. Войдите снова.';
+                await loadSession();   // перезагрузит authState и покажет форму входа
+            } else if (response.status === 403) {
+                status.textContent = 'Недействительный токен. Обновите страницу.';
+                await loadSession();
             } else {
                 status.textContent =
                     'Не удалось отправить заявку. Данные остались в форме - попробуйте ещё раз.';
@@ -451,3 +458,215 @@ initBackToTop();
 initFloatingHeader();
 initPortfolioAutoplay();
 initReviews();
+
+// Авторизация: session, login, register, logout
+
+const authState = {
+    user: null,
+    csrf: '',
+    mode: 'login', // 'login' | 'register'
+};
+
+async function apiFetch(url, options = {}) {
+    const response = await fetch(url, options);
+    let payload = null;
+    try { payload = await response.json(); } catch { /* не JSON - не страшно */ }
+    return { response, payload };
+}
+
+function setAuthUi() {
+    const isAuth = authState.user !== null;
+
+    const accountEl = document.querySelector('[data-account]');
+    const loginLink = document.querySelector('[data-login-link]');
+    const accountName = document.querySelector('[data-account-name]');
+
+    if (accountEl) accountEl.hidden = !isAuth;
+    if (loginLink) loginLink.hidden = isAuth;
+    if (accountName) accountName.textContent = authState.user?.name ?? '';
+
+    const authSection = document.querySelector('[data-auth-section]');
+    const contactForm = document.querySelector('#contact-us-form');
+    if (authSection) authSection.hidden = isAuth;
+    if (contactForm) {
+        const formSection = contactForm.closest('.contacts');
+        if (formSection) formSection.hidden = !isAuth;
+    }
+
+    document.querySelectorAll('[data-auth-csrf]').forEach((input) => {
+        input.value = authState.csrf || '';
+    });
+}
+
+function setAuthMode(mode) {
+    authState.mode = mode;
+
+    const form = document.querySelector('[data-auth-form]');
+    if (!form) return;
+
+    form.querySelector('[data-auth-name-field]').hidden = mode !== 'register';
+    form.querySelector('[data-auth-password2-field]').hidden = mode !== 'register';
+
+    form.querySelector('[data-auth-submit]').textContent =
+        mode === 'register' ? 'Зарегистрироваться' : 'Войти';
+    const switchBtn = form.querySelector('[data-auth-switch]');
+    if (switchBtn) {
+        switchBtn.textContent =
+            mode === 'register' ? 'У меня уже есть аккаунт' : 'Зарегистрироваться';
+    }
+
+    document.querySelectorAll('[data-auth-tab]').forEach((tab) => {
+        const isActive = tab.getAttribute('data-auth-tab') === mode;
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+
+    const title = document.querySelector('[data-auth-title]');
+    const subtitle = document.querySelector('[data-auth-subtitle]');
+    if (title)    title.textContent = 'Личный кабинет';
+    if (subtitle) subtitle.textContent =
+        mode === 'register'
+            ? 'Создайте аккаунт, чтобы отправлять заявки.'
+            : 'Войдите, чтобы отправить заявку.';
+
+    form.querySelectorAll('[data-error]').forEach((el) => { el.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    form.querySelector('[name="password"]').value = '';
+    form.querySelector('[name="password2"]').value = '';
+}
+
+async function loadSession() {
+    const { response, payload } = await apiFetch('api/session.php');
+    if (response.status !== 200 || !payload) {
+        authState.user = null;
+        authState.csrf = '';
+        setAuthUi();
+        setAuthMode('login');   // на случай, если session.php упал - всегда начинаем с входа
+        return;
+    }
+    authState.user = payload.user;
+    authState.csrf = payload.csrf || '';
+    setAuthUi();
+    setAuthMode('login');
+}
+
+function bindAuthEvents() {
+    const form = document.querySelector('[data-auth-form]');
+    if (!form) return;
+
+    document.querySelectorAll('[data-auth-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            setAuthMode(tab.getAttribute('data-auth-tab'));
+        });
+    });
+
+    form.querySelector('[data-auth-switch]').addEventListener('click', () => {
+        setAuthMode(authState.mode === 'login' ? 'register' : 'login');
+    });
+
+    document.querySelector('[data-login-link]')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelector('#auth')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.querySelector('[data-logout]')?.addEventListener('click', async () => {
+        const { response } = await apiFetch('api/logout.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csrf: authState.csrf }),
+        });
+        if (response.status === 200) {
+            await loadSession();
+            document.querySelector('#auth')?.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const submitBtn = form.querySelector('[data-auth-submit]');
+        const statusEl = form.querySelector('[data-auth-status]');
+        if (submitBtn.disabled) return;
+
+        form.querySelectorAll('[data-error]').forEach((el) => { el.textContent = ''; });
+        form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+
+        const fd = new FormData(form);
+        const body = {
+            login: String(fd.get('login') || '').trim(),
+            password: String(fd.get('password') || ''),
+            csrf: authState.csrf,
+        };
+        if (authState.mode === 'register') {
+            body.name = String(fd.get('name') || '').trim();
+            body.password2 = String(fd.get('password2') || '');
+        }
+
+        if (authState.mode === 'register' && body.password !== body.password2) {
+            const field = form.querySelector('[name="password2"]');
+            const errorEl = field.closest('[data-field]')?.querySelector('[data-error]');
+            if (errorEl) errorEl.textContent = 'Пароли не совпадают';
+            field.setAttribute('aria-invalid', 'true');
+            field.focus();
+            return;
+        }
+
+        submitBtn.disabled = true;
+        statusEl.textContent = authState.mode === 'register'
+            ? 'Создаём аккаунт…' : 'Входим…';
+
+        try {
+            const url = authState.mode === 'register'
+                ? 'api/register.php' : 'api/login.php';
+            const { response, payload } = await apiFetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+            if (response.status === 200 || response.status === 201) {
+                authState.user = payload.user;
+                authState.csrf = payload.csrf || authState.csrf;
+                setAuthUi();
+                statusEl.textContent = '';
+                form.reset();
+                return;
+            }
+
+            if (response.status === 422 && payload?.errors) {
+                Object.entries(payload.errors).forEach(([name, msg]) => {
+                    const field = form.elements[name];
+                    if (!field) return;
+                    const errorEl = field.closest('[data-field]')?.querySelector('[data-error]');
+                    if (errorEl) errorEl.textContent = msg;
+                    field.setAttribute('aria-invalid', 'true');
+                });
+                form.querySelector('[aria-invalid="true"]')?.focus();
+                statusEl.textContent = payload.error || 'Проверьте поля формы.';
+                return;
+            }
+
+            if (response.status === 401) {
+                statusEl.textContent = payload?.error || 'Неверный логин или пароль.';
+                return;
+            }
+
+            if (response.status === 403) {
+                statusEl.textContent = payload?.error || 'Недействительный токен. Обновите страницу.';
+                loadSession();
+                return;
+            }
+
+            statusEl.textContent = 'Не удалось выполнить действие. Попробуйте ещё раз.';
+        } catch (err) {
+            console.error(err);
+            statusEl.textContent = 'Сеть недоступна. Попробуйте ещё раз.';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    bindAuthEvents();
+    loadSession();
+});

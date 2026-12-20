@@ -9,3 +9,8 @@ function json_response(array $data, int $status = 200): void
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
+
+function json_error(string $message, int $status, array $extra = []): void
+{
+    json_response(array_merge(['error' => $message], $extra), $status);
+}
