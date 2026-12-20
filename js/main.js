@@ -601,6 +601,15 @@ function bindAuthEvents() {
             body.password2 = String(fd.get('password2') || '');
         }
 
+        if (authState.mode === 'register' && body.password !== body.password2) {
+            const field = form.querySelector('[name="password2"]');
+            const errorEl = field.closest('[data-field]')?.querySelector('[data-error]');
+            if (errorEl) errorEl.textContent = 'Пароли не совпадают';
+            field.setAttribute('aria-invalid', 'true');
+            field.focus();
+            return;
+        }
+
         submitBtn.disabled = true;
         statusEl.textContent = authState.mode === 'register'
             ? 'Создаём аккаунт…' : 'Входим…';

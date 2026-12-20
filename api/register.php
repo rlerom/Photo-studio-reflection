@@ -29,11 +29,26 @@ try {
         json_response(['error' => 'Недействительный CSRF-токен'], 403);
     }
 
-    $result = registerUser(
-        string_field($data, 'login'),
-        string_field($data, 'name'),
-        (string) ($data['password'] ?? '')
-    );
+    $login     = $data['login'] ?? null;
+    $name      = $data['name'] ?? null;
+    $password  = $data['password'] ?? null;
+    $password2 = $data['password2'] ?? null;
+
+    // Типы проверяем до приведения: число/массив/null - не строка
+    $typeErrors = [];
+    if (!is_string($login))     $typeErrors['login'] = 'Логин должен быть строкой';
+    if (!is_string($name))      $typeErrors['name'] = 'Имя должно быть строкой';
+    if (!is_string($password))  $typeErrors['password'] = 'Пароль должен быть строкой';
+    if (!is_string($password2)) $typeErrors['password2'] = 'Повтор пароля должен быть строкой';
+
+    if ($typeErrors !== []) {
+        json_response([
+            'error'  => 'Проверьте поля формы',
+            'errors' => $typeErrors,
+        ], 422);
+    }
+
+    $result = registerUser($login, $name, $password, $password2);
 
     if (isset($result['errors'])) {
         json_response([

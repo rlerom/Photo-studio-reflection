@@ -27,14 +27,25 @@ try {
         json_response(['error' => 'Недействительный CSRF-токен'], 403);
     }
 
-    $login = trim((string) ($data['login'] ?? ''));
-    $password = (string) ($data['password'] ?? '');
+    $loginRaw    = $data['login'] ?? null;
+    $passwordRaw = $data['password'] ?? null;
+
+    if (!is_string($loginRaw) || !is_string($passwordRaw)) {
+        json_response(['error' => 'Неверный логин или пароль'], 401);
+    }
+
+    $login    = trim($loginRaw);
+    $password = $passwordRaw;
 
     if ($login === '' || $password === '') {
         json_response([
-            'error' => 'Проверьте поля формы',
+            'error'  => 'Проверьте поля формы',
             'errors' => ['login' => 'Введите логин', 'password' => 'Введите пароль'],
         ], 422);
+    }
+
+    if (strlen($password) > 72) {
+        json_response(['error' => 'Неверный логин или пароль'], 401);
     }
 
     if (!loginUser($login, $password)) {

@@ -54,7 +54,7 @@ function currentUser(): ?array
  * Регистрация. Возвращает ['errors' => [...]] или ['user' => [...]].
  * Пароль — от 12 символов (UTF-8 chars) до 72 байт (bcrypt limit).
  */
-function registerUser(string $login, string $name, string $password): array
+function registerUser(string $login, string $name, string $password, string $password2): array
 {
     $errors = [];
 
@@ -71,13 +71,22 @@ function registerUser(string $login, string $name, string $password): array
         $errors['name'] = 'Имя: 2–80 символов';
     }
 
-    if (strlen($password) < 12) {
+    if (mb_strlen($password, 'UTF-8') < 12) {
         $errors['password'] = 'Пароль: минимум 12 символов';
     } elseif (strlen($password) > 72) {
         $errors['password'] = 'Пароль: максимум 72 байта';
     }
 
+    if ($password !== $password2) {
+        $errors['password2'] = 'Пароли не совпадают';
+    }
+
     if ($errors !== []) {
+        error_log(sprintf(
+            'register reject: login=%s fields=%s',
+            $login,
+            implode(',', array_keys($errors))
+        ));
         return ['errors' => $errors];
     }
 
