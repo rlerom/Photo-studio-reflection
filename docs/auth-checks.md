@@ -14,5 +14,7 @@
 | 12 | Гость | POST /api/register.php, пароль 5 символов | 422, errors.password | 422 |
 | 13 | Гость | POST /api/register.php, дубль логина | 422, «Логин уже занят» | 422, новая строка не создана |
 | 14 | Неверный пароль БД в config.php | любой API | 500 JSON, страница показывает ошибку, форма не теряет ввод | 500, данные сохранены в форме |
-| 15 | Гость (или залогинен) | POST /api/login.php с паролем > 72 байт, свежий CSRF | 401, {"error":"Неверный логин или пароль"} - то же сообщение, что при неверном пароле | 401, сообщение то же
- |
+| 15 | Гость (или залогинен) | POST /api/login.php с паролем > 72 байт, свежий CSRF | 401, {"error":"Неверный логин или пароль"} - то же сообщение, что при неверном пароле | 401 сообщение то же |
+| 16 | Чистая база | Импорт database/schema.sql (порядок: users до applications), затем database/seed.sql через phpMyAdmin -> SQL | Оба файла выполняются без ошибок; в базе 5 таблиц (shoot_types, users, applications, reviewers, reviews); applications.user_id имеет внешний ключ на users.id | Оба файла выполнены без ошибок; 5 таблиц; FK fk_applications_user -> users(id); SHOW TABLES возвращает 5 строк |
+| 17 | Гость (новый cookie jar) | POST /api/register.php с password="Password123456", password2="Password999999" (не совпадают), login="diffuser", name="Тест", свежий csrf | **422**, {"error":"Проверьте поля формы","errors":{"password2":"Пароли не совпадают"}}; в users новой строки нет | **422**, errors.password2 = "Пароли не совпадают"; COUNT(*) FROM users до = после |
+| 18 | Гость (новый cookie jar) | POST /api/register.php с name=123 (число), login="numuser", password="Password123456", password2="Password123456", свежий csrf | **422**,  {"error":"Проверьте поля формы","errors":{"name":"Имя должно быть строкой"}}; в users новой строки нет | **422**, errors.name = "Имя должно быть строкой"; COUNT(*) FROM users до = после |
